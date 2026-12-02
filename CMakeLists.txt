@@ -24,12 +24,24 @@ lf_run_lfc(OUTPUT_DIR ${CMAKE_BINARY_DIR} FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/
 set(GEN_DIR ${CMAKE_BINARY_DIR}/src-gen/${LF_MAIN})
 lf_build_generated_code(${LF_NAME} ${GEN_DIR})
 
-# Enable runtime extensions and specify the generated header file for extensions.
-target_compile_definitions(
-  reactor-uc PUBLIC LF_RUNTIME_EXTENSIONS=1
-                    LF_EXTENSION_CONFIG_HEADER="${GEN_DIR}/lf_extensions.h")
-add_subdirectory(${GEN_DIR}/micromode ${CMAKE_BINARY_DIR}/micromode)
-target_link_libraries(${LF_NAME} PRIVATE micromode::micromode m)
+# Runtime extensions
+option(TRACER "Trace the scheduler with the extension in src/extension" OFF)
+set(EXTENSION_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/extension)
+if(EXISTS ${GEN_DIR}/micromode)
+  add_subdirectory(${GEN_DIR}/micromode ${CMAKE_BINARY_DIR}/micromode)
+  target_link_libraries(${LF_NAME} PRIVATE micromode::micromode)
+  target_include_directories(reactor-uc PUBLIC ${GEN_DIR}/micromode/include)
+  set(EXTENSION_HEADER ${GEN_DIR}/lf_extensions.h)
+endif()
+if(TRACER)
+  target_sources(${LF_NAME} PRIVATE ${EXTENSION_DIR}/tracer.c)
+  set(EXTENSION_HEADER ${EXTENSION_DIR}/tracer_extensions.h)
+endif()
+if(DEFINED EXTENSION_HEADER)
+  target_compile_definitions(reactor-uc PUBLIC LF_RUNTIME_EXTENSIONS=1
+                                               LF_EXTENSION_CONFIG_HEADER="${EXTENSION_HEADER}")
+endif()
+target_link_libraries(${LF_NAME} PRIVATE m)
 
 # The C headers of the mocks.
 target_include_directories(${LF_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/lib)

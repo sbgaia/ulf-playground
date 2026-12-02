@@ -42,6 +42,7 @@ Each example shows one feature of modes. Read them in this order:
 | [WashingMachine](src/tutorial/WashingMachine.ulf) | modes inside modes |
 | [CruiseControl](src/tutorial/CruiseControl.ulf) | connections that change with the mode |
 | [Irrigation](src/tutorial/Irrigation.ulf) | `startup` and `shutdown` reactions in a mode |
+| [Blink](src/tutorial/Blink.ulf) | no modes: a timer and two reactions, to try the [tracer](#a-runtime-extension-the-tracer) on |
 
 In addition, there are some examples of modal reactors that control a simulated robot. 
 They are the modal exercises of the [embedded-lab](https://github.com/lf-lang/embedded-lab) 
@@ -58,6 +59,39 @@ change `seed` for another run:
 | [HillLineAvoid](src/robot/HillLineAvoid.ulf) | avoid the dark edges of a ramp (Hill Climb lab 8.2) |
 | [HillClimb](src/robot/HillClimb.ulf) | climb, turn around, drive down (Hill Climb lab 8.3) |
 | [TrackFollow](src/robot/TrackFollow.ulf) | follow a line (Track and Line Following lab 9.2) |
+
+## A runtime extension: the tracer
+
+micromode is a runtime extension of reactor-uc. [src/extension/](src/extension) holds a much smaller
+one, a tracer that prints what the scheduler does. The runtime calls a hook at fixed points of its
+loop; each hook is a macro that stays empty unless a config header defines it. Add `TRACER=ON` to
+trace any example:
+
+```bash
+make run EXAMPLE=tutorial/Blink TRACER=ON     # no modes: the tracer alone
+make run EXAMPLE=tutorial/Toaster TRACER=ON   # modes: the tracer next to micromode
+```
+
+```
+[trace] tag start    (1000 ms, 0)
+[trace]   (1000 ms, 0) run Reactor_Toaster.reaction_1
+[trace] tag complete (1000 ms, 0)
+[trace] sleep until  1000 ms
+[trace] tag start    (1000 ms, 1)
+[trace]   (1000 ms, 1) run Reactor_Toaster.reaction_2
+[trace]   (1000 ms, 1) run Reactor_Display.reaction_0
+  1.000 s | TOASTING  heater on
+[trace] tag complete (1000 ms, 1)
+```
+
+In the Toaster, the switch to TOASTING asked for at (1000 ms, 0) takes effect when that tag
+completes, and the `reaction(reset)` of TOASTING runs one microstep later.
+
+The runtime reads its hooks from one config header. For a program with modes, ulfc generates
+`lf_extensions.h`, which wires micromode. With `TRACER=ON`,
+[tracer_extensions.h](src/extension/tracer_extensions.h) replaces it: it wires the tracer and, when
+micromode's headers are on the include path (the program has modes), micromode too. A hook can be
+defined only once, so where both use one, micromode runs first, then the tracer.
 
 ## Notes
 

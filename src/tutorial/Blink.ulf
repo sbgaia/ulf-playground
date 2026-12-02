@@ -1,0 +1,18 @@
+// A timer and two reactions, no modes: the program the tracer traces.
+@platform("native")
+main reactor Blink {
+  timer t(0, 500 ms)
+  state count: int = 0
+
+  reaction(t) {=
+    self->count++;
+    printf("tick %d\n", self->count);
+  =}
+
+  reaction(t) {=
+    printf("tock\n");
+    if (self->count == 3) {
+      env->request_shutdown(env, MSEC(0));
+    }
+  =}
+}
